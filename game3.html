@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Mini Dino Game</title>
+  <style>
+    body { text-align: center; font-family: sans-serif; margin:0; }
+    canvas { background-color: #eee; display: block; margin: 20px auto; border: 2px solid black; }
+    p { font-size: 20px; }
+  </style>
+</head>
+<body>
+  <h1>Mini Dino Game</h1>
+  <canvas id="gameCanvas" width="600" height="200"></canvas>
+  <p>Skor: <span id="score">0</span></p>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const scoreEl = document.getElementById("score");
+
+    // Dino
+    let dino = { x:50, y:150, width:30, height:30, color:"green", vy:0, gravity:0.8, jumpPower:-12, onGround:true };
+
+    // Rintangan
+    let obstacles = [];
+    let spawnTimer = 0;
+
+    let score = 0;
+
+    function update(){
+      // Dino lari jatuh & lompat
+      dino.vy += dino.gravity;
+      dino.y += dino.vy;
+
+      if(dino.y + dino.height >= 180){
+        dino.y = 180 - dino.height;
+        dino.vy = 0;
+        dino.onGround = true;
+      }
+
+      // Spawn rintangan
+      spawnTimer--;
+      if(spawnTimer <= 0){
+        obstacles.push({ x: canvas.width, y: 150, width: 20, height: 30, color:"brown" });
+        spawnTimer = 100 + Math.random()*100;
+      }
+
+      // Update rintangan
+      for(let i=obstacles.length-1;i>=0;i--){
+        obstacles[i].x -= 6;
+
+        // Cek tabrakan
+        if(dino.x < obstacles[i].x + obstacles[i].width &&
+           dino.x + dino.width > obstacles[i].x &&
+           dino.y < obstacles[i].y + obstacles[i].height &&
+           dino.y + dino.height > obstacles[i].y){
+          alert("Game Over! Skor: " + score);
+          document.location.reload();
+        }
+
+        // Hapus rintangan kalau keluar layar
+        if(obstacles[i].x + obstacles[i].width < 0){
+          obstacles.splice(i,1);
+          score++;
+          scoreEl.textContent = score;
+        }
+      }
+    }
+
+    function draw(){
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+
+      // Dino
+      ctx.fillStyle = dino.color;
+      ctx.fillRect(dino.x,dino.y,dino.width,dino.height);
+
+      // Rintangan
+      obstacles.forEach(o => {
+        ctx.fillStyle = o.color;
+        ctx.fillRect(o.x,o.y,o.width,o.height);
+      });
+    }
+
+    function gameLoop(){
+      update();
+      draw();
+      requestAnimationFrame(gameLoop);
+    }
+
+    // Lompat tombol atau layar
+    document.addEventListener("keydown", (e)=>{
+      if(e.key === " " || e.key === "ArrowUp"){
+        if(dino.onGround){
+          dino.vy = dino.jumpPower;
+          dino.onGround = false;
+        }
+      }
+    });
+
+    // Untuk HP bisa touch layar lompat
+    canvas.addEventListener("touchstart", ()=>{
+      if(dino.onGround){
+        dino.vy = dino.jumpPower;
+        dino.onGround = false;
+      }
+    });
+
+    gameLoop();
+  </script>
+</body>
+</html>
